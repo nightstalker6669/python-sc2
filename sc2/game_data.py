@@ -20,16 +20,72 @@ with suppress(ImportError):
 FREE_ABILITIES = {"Lower", "Raise", "Land", "Lift", "Hold", "Harvest"}
 
 
+class UnknownAbilityId(int):
+    """Fallback integer-like ability id for balance-mod abilities missing from AbilityId."""
+
+    @property
+    def value(self) -> int:
+        return int(self)
+
+    @property
+    def name(self) -> str:
+        return f"UNKNOWN_{int(self)}"
+
+
+def _coerce_ability_id(ability_id: int):
+    mapped = AbilityId(ability_id)
+    if ability_id != 0 and mapped == AbilityId.NULL_NULL:
+        return UnknownAbilityId(ability_id)
+    return mapped
+
+class MissingAbilityData:
+    """Synthetic ability data for orders whose ability id is absent from game data."""
+
+    def __init__(self, ability_id: int):
+        self._ability_id = _coerce_ability_id(ability_id)
+
+    def __repr__(self) -> str:
+        return f"MissingAbilityData(id={int(self._ability_id)})"
+
+    @property
+    def id(self):
+        return self._ability_id
+
+    @property
+    def exact_id(self):
+        return self._ability_id
+
+    @property
+    def link_name(self) -> str:
+        return self.id.name
+
+    @property
+    def button_name(self) -> str:
+        return self.id.name
+
+    @property
+    def friendly_name(self) -> str:
+        return self.id.name
+
+    @property
+    def is_free_morph(self) -> bool:
+        return False
+
+    @property
+    def cost(self) -> "Cost":
+        return Cost(0, 0)
+
+
 class GameData:
 
     def __init__(self, data):
         """
         :param data:
         """
-        ids = set(a.value for a in AbilityId if a.value != 0)
         self.abilities: Dict[int, AbilityData] = {
             a.ability_id: AbilityData(self, a)
-            for a in data.abilities if a.ability_id in ids
+            for a in data.abilities
+            if a.ability_id != 0
         }
         self.units: Dict[int, UnitTypeData] = {u.unit_id: UnitTypeData(self, u) for u in data.units if u.available}
         self.upgrades: Dict[int, UpgradeData] = {u.upgrade_id: UpgradeData(self, u) for u in data.upgrades}
@@ -101,13 +157,13 @@ class AbilityData:
     def id(self) -> AbilityId:
         """ Returns the generic remap ID. See sc2/dicts/generic_redirect_abilities.py """
         if self._proto.remaps_to_ability_id:
-            return AbilityId(self._proto.remaps_to_ability_id)
-        return AbilityId(self._proto.ability_id)
+            return _coerce_ability_id(self._proto.remaps_to_ability_id)
+        return _coerce_ability_id(self._proto.ability_id)
 
     @property
     def exact_id(self) -> AbilityId:
         """ Returns the exact ID of the ability """
-        return AbilityId(self._proto.ability_id)
+        return _coerce_ability_id(self._proto.ability_id)
 
     @property
     def link_name(self) -> str:

@@ -57,6 +57,7 @@ from sc2.ids.ability_id import AbilityId
 from sc2.ids.buff_id import BuffId
 from sc2.ids.unit_typeid import UnitTypeId
 from sc2.ids.upgrade_id import UpgradeId
+from sc2.game_data import MissingAbilityData
 from sc2.position import Point2, Point3
 from sc2.unit_command import UnitCommand
 
@@ -91,8 +92,11 @@ class UnitOrder:
             target = Point2.from_proto(proto.target_world_space_pos)
         elif proto.HasField("target_unit_tag"):
             target = proto.target_unit_tag
+        ability = bot_object.game_data.abilities.get(proto.ability_id)
+        if ability is None:
+            ability = MissingAbilityData(proto.ability_id)
         return cls(
-            ability=bot_object.game_data.abilities[proto.ability_id],
+            ability=ability,
             target=target,
             progress=proto.progress,
         )

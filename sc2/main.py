@@ -367,8 +367,6 @@ async def _host_game(
             client.raw_affects_selection = players[0].ai.raw_affects_selection
 
         result = await _play_game(players[0], client, realtime, portconfig, game_time_limit, rgb_render_config)
-        if client.save_replay_path is not None:
-            await client.save_replay(client.save_replay_path)
         try:
             await client.leave()
         except ConnectionAlreadyClosed:
